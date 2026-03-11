@@ -1,0 +1,83 @@
+# Training configuration
+# Supports three modes: toy, verify, paper
+
+# Active mode (change this to switch modes)
+mode: toy
+
+# Per-mode settings
+modes:
+  toy:
+    tokens_per_model: 10_000_000      # 10M tokens
+    batch_size: 32
+    gradient_accumulation: 8          # effective batch = 256
+    max_lr: 3.0e-4
+    min_lr: 3.0e-5
+    warmup_tokens: 1_000_000
+    eval_interval_tokens: 1_000_000
+    save_checkpoint: false
+    description: "~30min on RTX4090, 5 models, full pipeline test"
+
+  verify:
+    tokens_per_model: 100_000_000     # 100M tokens
+    batch_size: 32
+    gradient_accumulation: 8          # effective batch = 256
+    max_lr: 3.0e-4
+    min_lr: 3.0e-5
+    warmup_tokens: 10_000_000
+    eval_interval_tokens: 10_000_000
+    save_checkpoint: true
+    description: "~2h/model on RTX4090, 20 models, validates scaling law"
+
+  paper:
+    tokens_per_model: 10_000_000_000  # 10B tokens
+    batch_size: 32
+    gradient_accumulation: 8          # effective batch = 256
+    max_lr: 3.0e-4
+    min_lr: 3.0e-5
+    warmup_tokens: 1_000_000_000
+    eval_interval_tokens: 500_000_000
+    save_checkpoint: true
+    description: "~10h/model on A100, 170 models, full paper reproduction"
+
+# Optimizer settings (shared across modes)
+optimizer:
+  type: adamw
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+  weight_decay: 0.1
+  grad_clip: 1.0
+  lr_schedule: cosine
+
+# Data settings
+data:
+  dataset: c4
+  dataset_name: "allenai/c4"
+  dataset_config: "en"
+  streaming: true
+  tokenizer: "EleutherAI/gpt-neox-20b"   # GPT-NeoX tokenizer, vocab=50257
+  sequence_length: 2048
+  train_split_fraction: 0.9
+  seed: 42
+
+# Distributed training
+distributed:
+  backend: nccl
+  find_unused_parameters: false
+
+# Output paths
+output:
+  results_csv: "results/training_results.csv"
+  checkpoints_dir: "checkpoints/"
+  log_dir: "logs/"
+
+# Scaling law fitting (post-training)
+scaling_law:
+  # Options: "simplified" | "regularized" | "paper_params"
+  fit_mode: simplified
+  # L2 regularization strength (for "regularized" mode)
+  l2_lambda: 0.01
+  # Minimum data points required for "full" 10-param fitting
+  min_points_for_full: 50
+  # Cross-validation folds
+  cv_folds: 3

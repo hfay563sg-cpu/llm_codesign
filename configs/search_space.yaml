@@ -1,0 +1,65 @@
+# Architecture search space configuration
+# Corresponds to Table 1 in the paper
+
+search_space:
+  # Number of transformer layers
+  num_layers:
+    min: 8
+    max: 32
+    type: int
+
+  # Hidden dimension
+  hidden_dim:
+    min: 512
+    max: 2048
+    type: int
+    # Constrain to multiples of 64 for hardware efficiency
+    multiple_of: 64
+
+  # FFN expansion ratio (r = ffn_dim / hidden_dim)
+  ffn_ratio:
+    min: 1.0
+    max: 4.0
+    type: float
+
+  # Number of experts (MoE); set to 1 for Dense
+  num_experts:
+    values: [1, 8, 16, 32, 64, 128, 256]
+    type: categorical
+
+  # Expert activation ratio rho = K/E
+  # For Dense (E=1), rho=1.0 always
+  activation_ratio:
+    min: 0.125
+    max: 1.0
+    type: float
+
+  # GQA ratio: num_heads / num_kv_heads
+  gqa_ratio:
+    values: [1, 2, 4, 8]
+    type: categorical
+
+# Derived parameters (computed from above)
+# KV dimension: d_m = hidden_dim / gqa_ratio
+# K (active experts): K = round(activation_ratio * num_experts)
+
+# Sampling configuration
+sampling:
+  # Total candidates to generate via LHS
+  total_candidates: 1942
+  # Number of models to actually train
+  train_budget:
+    toy: 5
+    verify: 20
+    paper: 170
+  # Random seed for reproducibility
+  seed: 42
+
+# Selection strategy for training subset
+selection:
+  # Number of latency buckets for stratified selection
+  num_latency_buckets: 5
+  # Always include these boundary configs
+  include_boundaries: true
+  # Ratio of MoE vs Dense in each bucket
+  moe_fraction: 0.6

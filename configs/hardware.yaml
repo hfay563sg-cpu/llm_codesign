@@ -1,0 +1,104 @@
+# Hardware configuration for Roofline modeling
+# Supports multiple hardware presets
+
+# Default hardware target
+default_hardware: jetson_orin
+
+hardware_presets:
+
+  # NVIDIA Jetson Orin (32GB) - primary target for on-device inference
+  jetson_orin:
+    name: "NVIDIA Jetson Orin 32GB"
+    # Peak compute (TOPS = Tera Operations Per Second)
+    compute:
+      fp16_tflops: 1.99    # FP16 peak throughput (TFLOPS)
+      int8_tops: 3.97      # INT8 peak throughput (TOPS)
+      bf16_tflops: 1.99    # BF16 peak throughput (TFLOPS)
+    # Memory bandwidth (GB/s)
+    bandwidth:
+      peak_gbps: 204.8     # LPDDR5 memory bandwidth
+    # Memory capacity (GB)
+    memory:
+      capacity_gb: 32.0
+    # Efficiency factors (ratio of achieved vs peak, accounting for overhead)
+    efficiency:
+      compute: 0.85
+      memory: 0.90
+    # Non-linear op overhead (softmax, layernorm, activation)
+    # INT8 has higher relative overhead from requantization
+    nonlinear_overhead:
+      fp16: 0.05   # 5% overhead
+      int8: 0.12   # 12% overhead (higher due to requantization)
+      bf16: 0.05
+
+  # NVIDIA A100 (80GB) - training / high-end inference reference
+  a100:
+    name: "NVIDIA A100 80GB SXM"
+    compute:
+      fp16_tflops: 312.0
+      int8_tops: 624.0
+      bf16_tflops: 312.0
+    bandwidth:
+      peak_gbps: 2000.0
+    memory:
+      capacity_gb: 80.0
+    efficiency:
+      compute: 0.85
+      memory: 0.90
+    nonlinear_overhead:
+      fp16: 0.04
+      int8: 0.10
+      bf16: 0.04
+
+  # RTX 4090 - developer workstation
+  rtx4090:
+    name: "NVIDIA RTX 4090 24GB"
+    compute:
+      fp16_tflops: 165.2
+      int8_tops: 330.3
+      bf16_tflops: 165.2
+    bandwidth:
+      peak_gbps: 1008.0
+    memory:
+      capacity_gb: 24.0
+    efficiency:
+      compute: 0.80
+      memory: 0.88
+    nonlinear_overhead:
+      fp16: 0.04
+      int8: 0.10
+      bf16: 0.04
+
+  # Custom hardware (fill in your own specs)
+  custom:
+    name: "Custom Hardware"
+    compute:
+      fp16_tflops: 10.0
+      int8_tops: 20.0
+      bf16_tflops: 10.0
+    bandwidth:
+      peak_gbps: 100.0
+    memory:
+      capacity_gb: 8.0
+    efficiency:
+      compute: 0.80
+      memory: 0.85
+    nonlinear_overhead:
+      fp16: 0.05
+      int8: 0.12
+      bf16: 0.05
+
+# Inference constraints for optimization
+inference_constraints:
+  # Default precision for weight storage
+  weight_precision: "int8"   # "fp16", "bf16", "int8"
+  # Activation precision
+  activation_precision: "fp16"
+  # Maximum allowed latency (seconds)
+  max_latency_s: 1.0
+  # Maximum memory budget (fraction of total)
+  max_memory_fraction: 0.80
+  # Input sequence length (prefill)
+  prefill_length: 512
+  # Output sequence length (decode)
+  decode_length: 128
